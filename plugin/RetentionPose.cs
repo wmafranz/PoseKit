@@ -16,16 +16,25 @@ namespace GT3PoseKit
     // magazine stays at your hand. While on rails the hand blends from Idle (gripping) into the magazine's "Insert"
     // pose (e.g. palm flat on the base), and the hand is latched to the sliding visual so it rides the bottom of
     // the magazine into the gun instead of floating where the magazine really is.
+    //
+    // The same Insert pose works with the Smooth Manual Mag Insertion mod (motomo.smmi). It also stops the instant
+    // load, but instead of a visual it slides the held magazine itself along the magwell, following your hand, while
+    // a SmoothMags.MagSlider component is on the magazine. At the snap depth it calls FVRFireArmMagazine.Load, which
+    // takes the magazine out of the hand, and removes the component (as does pulling the magazine back out).
+    // GlovesTan3 draws the posed hand on the magazine, so the hand already rides it in and needs no latch. While the
+    // slider is on the magazine the hand blends into Insert, and when it loads the hand stays on it in the seat hold.
     public partial class PoseKitPlugin
     {
         const float RetainBlendTime = 0.1f;
         BepInEx.Configuration.ConfigEntry<bool> _latchInsert;
         static System.Reflection.FieldInfo _sfrRailed;   // NGA.SixFingerReload.acceptedRailedMag (static), when installed
         static bool _sfrLooked;
+        static System.Type _smmiSlider;                  // SmoothMags.MagSlider (component), when installed
+        static bool _smmiLooked;
 
         void BindInsertConfig()
         {
-            _latchInsert = Config.Bind("Magazine", "LatchHandWhenInserting", true, "With the 6FingerReload mod: while a posed magazine is being pushed into the magwell, the hand follows the magazine into the gun (instead of staying where the magazine really is, at your controller).");
+            _latchInsert = Config.Bind("Magazine", "LatchHandWhenInserting", true, "With 6FingerReload: while a posed magazine is being pushed into the magwell, the hand follows the magazine into the gun (instead of staying where the magazine really is, at your controller). With 6FingerReload or Smooth Manual Mag Insertion: once a magazine you pushed in seats, the hand stays on it in the Inserting pose until you let go of the grip or move your hand away. (With Smooth Manual Mag Insertion the hand always follows the magazine in, because that mod moves the magazine itself.)");
         }
 
         // The magazine 6FingerReload has on rails in a magwell right now, if that mod is installed.
@@ -89,6 +98,36 @@ namespace GT3PoseKit
             return mag != null && mag.FireArm == null && mag.IsNonPhysForLoad && RailedMag() == mag;
         }
 
+        // Smooth Manual Mag Insertion's slider component type, if that mod is installed. Looked up once, quietly
+        // (no "type not found" warning in the log when the mod isn't there).
+        static System.Type SmoothSliderType()
+        {
+            if (!_smmiLooked)
+            {
+                _smmiLooked = true;
+                foreach (var a in System.AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    System.Type t = null;
+                    try { t = a.GetType("SmoothMags.MagSlider", false); } catch { }
+                    if (t != null && typeof(Component).IsAssignableFrom(t)) { _smmiSlider = t; break; }
+                }
+            }
+            return _smmiSlider;
+        }
+
+        // Smooth Manual Mag Insertion is sliding this (not yet loaded) magazine into a magwell right now.
+        static bool IsSmoothSliding(FVRFireArmMagazine mag)
+        {
+            var t = SmoothSliderType();
+            if (t == null || mag == null || mag.FireArm != null) return false;
+            try
+            {
+                var c = mag.GetComponent(t) as Behaviour;
+                return c != null && c.enabled;
+            }
+            catch { return false; }
+        }
+
         class RetainWatch
         {
             public FVRFireArmMagazine mag;
@@ -96,7 +135,7 @@ namespace GT3PoseKit
             public float insert;  // Insert pose weight
             public bool left;
             public bool latched;                        // hand pose point following the sliding visual
-            public bool wasRailed;                      // held on rails last frame (to see it seat)
+            public bool wasInserting;                   // held while being pushed in last frame (to see it seat)
             public Vector3 hpiPos; public Quaternion hpiRot = Quaternion.identity;   // its own local pose
             public Vector3 vizPos; public Quaternion vizRot = Quaternion.identity;   // the visual's resting local pose
         }
@@ -144,19 +183,22 @@ namespace GT3PoseKit
                 // Insert: by distance to the magwell (or held fully while the VR editor shows the Insert slot).
                 bool insertPreview = held && _vrPanel != null && _vrPanel.activeInHierarchy && _vrTarget == "mag"
                                      && _vrSlot == "Insert" + side && _vrSet != null && SetKey(_vrSet) == SetKey(e.set);
-                bool railed = IsRailed(mag);
-                // Just seated from the rails while you were pushing it: keep that hand on it in the Insert pose.
+                bool railed = IsRailed(mag);                       // 6FingerReload: its visual slides in
+                bool sliding = held && IsSmoothSliding(mag);       // Smooth Manual Mag Insertion: the magazine slides in
+                bool inserting = railed || sliding;
+                // Just seated after you pushed it in: keep that hand on it in the Insert pose.
                 string pushSide = w.left ? "L" : "R";
-                if (w.wasRailed && !held && mag.FireArm != null && _latchInsert.Value
+                if (w.wasInserting && !held && mag.FireArm != null && _latchInsert.Value
                     && FindPose(MagPoses(e.set.magazine, e.magId), "Insert" + pushSide) != null)
                     _seatHold[w.left] = new SeatHold { e = e, mag = mag, left = w.left };
-                w.wasRailed = railed && held;
+                w.wasInserting = inserting && held;
                 bool seatHold = SeatHolding(e, w.left);
 
                 float insertWant = 0f;
                 if (held && FindPose(MagPoses(e.set.magazine, e.magId), "Insert" + side) != null)
-                    insertWant = insertPreview || (railed && !preview) ? 1f : 0f;
+                    insertWant = insertPreview || (inserting && !preview) ? 1f : 0f;
                 if (seatHold) { insertWant = 1f; w.insert = 1f; }
+                // Only 6FingerReload needs the latch: Smooth Manual Mag Insertion moves the magazine (and so the hand) itself.
                 UpdateLatch(e, w, mag, railed && held && _latchInsert.Value);
 
                 // Hand changed while blended: put the old side back first.
