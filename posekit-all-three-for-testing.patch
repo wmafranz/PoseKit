@@ -1,0 +1,358 @@
+diff --git a/docs/USAGE.md b/docs/USAGE.md
+index 77c259b..1499796 100644
+--- a/docs/USAGE.md
++++ b/docs/USAGE.md
+@@ -294,7 +294,7 @@ Choose **Magazine** in the picker. These poses are used whenever you hold a matc
+ * Matching uses **magazine types** (every magazine of that type, filled in automatically when you load a gun's model) and/or magazine **item IDs**.
+ * Load a magazine's model from the game link (category *Magazine*, or *Load a compatible magazine's model*). You can also capture while holding one.
+ * **Guns that share a magazine** (for example several rifles using STANAG magazines) each keep their own magazine poses. The magazine in your hand uses the set of the gun you're using it with: the gun in your other hand, else (in the VR editor) the set you're editing, else the gun the magazine was last in, else the gun you held last. It switches straight away, so a magazine picked up near one gun takes the right poses when you bring it to another.
+-* **Inserting (two-stage magazine pose, needs [6FingerReload](https://thunderstore.io/c/h3vr/p/NGA/6FingerReload/)):** H3VR loads a magazine the moment it touches the magwell, so on its own there is no insertion to pose. With 6FingerReload you push the magazine into the magwell yourself, and PoseKit uses the magazine's optional **Inserting** slot (`Insert` L/R) while you do: the hand holds the magazine with the normal pose, then changes to Inserting (for example the palm flat on the base) once the magazine is in the magwell. While you push, the hand also stays on the magazine as it slides into the gun, instead of floating where your controller is. Once it seats, the hand stays on the magazine in the Inserting pose until you let go of the grip or move your hand away. Turn both off with `[Magazine] LatchHandWhenInserting = false` in `gt3posekit.loader.cfg`. In the VR editor, selecting the Inserting slot shows it continuously, and **Capture hands** captures into it.
++* **Inserting (two-stage magazine pose, needs [6FingerReload](https://thunderstore.io/c/h3vr/p/NGA/6FingerReload/) or [Smooth Manual Mag Insertion](https://thunderstore.io/c/h3vr/p/Motomo/Smooth_Manual_Mag_Insertion/)):** H3VR loads a magazine the moment it touches the magwell, so on its own there is no insertion to pose. With either of these mods you push the magazine into the magwell yourself, and PoseKit uses the magazine's optional **Inserting** slot (`Insert` L/R) while you do: the hand holds the magazine with the normal pose, then changes to Inserting (for example the palm flat on the base) once the magazine is in the magwell. While you push, the hand also stays on the magazine as it slides into the gun, instead of floating where your controller is. Once it seats, the hand stays on the magazine in the Inserting pose until you let go of the grip or move your hand away. Turn both off with `[Magazine] LatchHandWhenInserting = false` in `gt3posekit.loader.cfg`. (Smooth Manual Mag Insertion only works on pistols, and it moves the magazine itself, so with it the hand always rides the magazine in and the setting turns off only the hold after it seats.) `[Magazine] InsertBlendTime` (default 0.25 seconds) sets how long the hand takes to change into and out of the Inserting pose. While you're palming a second magazine the hand keeps its palming (or holding) pose as you push, so it doesn't let go of the palmed one; set `[Magazine] InsertWhilePalming = true` to use the Inserting pose anyway. In the VR editor, selecting the Inserting slot shows it continuously, and **Capture hands** captures into it.
+ * **Separate poses for one magazine:** a magazine you hold differently from the rest of its type (a drum, a long or extended magazine) can have poses of its own, matched by its item ID. Slots it doesn't pose use the shared magazine poses, and a pose set made just for that magazine wins over sets that only cover its type.
+   * **VR editor:** after **Magazine** (now **Magazine (all)**), **◀ Target ▶** lists **Mag: *name*** for each magazine that has poses of its own, and for each compatible magazine in your hands or in the gun. A new one starts as a copy of the shared poses (shown with *(new)*). Edit or capture its slots, and Save. A copy you never change isn't saved. **Capture hands** while holding a magazine goes to that magazine's own poses if it has them, else to the shared ones.
+   * **Browser editor:** on the Magazine target, **Poses for** picks *All magazines (shared)* or one magazine. Choose **+ Separate poses for one magazine…** to add one: it fills in the magazine whose model or capture you loaded last, or type its item ID. Its palmed-magazine placement for retention reloads is its own too. The game link's magazine list loads any compatible magazine's model, so you can load the drum to pose on it.
+diff --git a/editor/index.html b/editor/index.html
+index c64cc57..d9d5d15 100644
+--- a/editor/index.html
++++ b/editor/index.html
+@@ -1131,9 +1131,9 @@ function refreshSlots() {
+   $('slotNote').innerHTML = target === 'gun'
+     ? 'GlovesTan3 uses <b>Idle</b> while holding, <b>Fore / Support</b> on the foregrip (or, on guns without one such as pistols, for the free hand gripping next to the shooting hand), and blends <b>Fire start → end</b> with trigger pull. <b>Mag release</b> plays briefly when the magazine is ejected with the button. <b>Slide release</b> plays briefly when the slide (or a rifle's bolt) is sent home from lock-back with the release button.'
+     : target === 'mag' && curVar()
+-      ? 'Used instead of the shared magazine poses while holding this magazine (its item IDs are below). A slot left empty uses the shared pose. <b>Inserting</b> is used while pushing the magazine in (needs the 6FingerReload mod). <b>Retention</b> is used while a second magazine is palmed in the same hand.'
++      ? 'Used instead of the shared magazine poses while holding this magazine (its item IDs are below). A slot left empty uses the shared pose. <b>Inserting</b> is used while pushing the magazine in (needs the 6FingerReload or Smooth Manual Mag Insertion mod). <b>Retention</b> is used while a second magazine is palmed in the same hand.'
+     : target === 'mag'
+-      ? 'Used while holding any magazine that matches the item IDs or magazine types below, including when you pull it out of the gun. <b>Inserting</b> (optional, needs the 6FingerReload mod) is used while you push the magazine into the magwell, e.g. the palm flat on the base to seat it. <b>Retention</b> is used while a second magazine is palmed in the same hand (a retention reload; needs Mag palming on in H3VR\x27s options). Where the palmed magazine sits is set in the VR editor (Adjust: palmed mag). A magazine held differently (e.g. a drum) can have poses of its own: pick <b>+ Separate poses for one magazine</b> above.'
++      ? 'Used while holding any magazine that matches the item IDs or magazine types below, including when you pull it out of the gun. <b>Inserting</b> (optional, needs the 6FingerReload or Smooth Manual Mag Insertion mod) is used while you push the magazine into the magwell, e.g. the palm flat on the base to seat it. <b>Retention</b> is used while a second magazine is palmed in the same hand (a retention reload; needs Mag palming on in H3VR\x27s options). Where the palmed magazine sits is set in the VR editor (Adjust: palmed mag). A magazine held differently (e.g. a drum) can have poses of its own: pick <b>+ Separate poses for one magazine</b> above.'
+       : 'Used while this part is grabbed. The pose is stored relative to the part, so the hand travels with it as you rack (axes show the part\'s frame).';
+   const slotName = target === 'gun' ? SLOT_ROWS.find(r => activeSlot.startsWith(r[0]))[1] : target === 'mag' ? MAG_ROWS.find(r => activeSlot.startsWith(r[0]))[1] : 'Grabbing';
+   $('hudSlot').textContent = `${targetLabel()} · ${slotName} · ${SIDE(activeSlot) === 'L' ? 'Left' : 'Right'} hand${dict[activeSlot] ? '' : ' (empty: showing rest pose)'}`;
+diff --git a/plugin/PoseKitPlugin.cs b/plugin/PoseKitPlugin.cs
+index e0dcfa3..7ba3dbe 100644
+--- a/plugin/PoseKitPlugin.cs
++++ b/plugin/PoseKitPlugin.cs
+@@ -96,6 +96,8 @@ namespace GT3PoseKit
+                 new HarmonyLib.Harmony(Guid + ".spawnguard").PatchAll(typeof(SpawnGuardPatch));
+             }
+             catch (Exception e) { Logger.LogWarning("Glove spawn guard unavailable (Harmony patch failed): " + e.Message); }
++            try { new HarmonyLib.Harmony(Guid + ".magposeshow").PatchAll(typeof(MagPoseShowPatch)); }
++            catch (Exception e) { Logger.LogWarning("Pulling a magazine out by its release may show no pose (Harmony patch failed): " + e.Message); }
+             try
+             {
+                 var rh = new HarmonyLib.Harmony(Guid + ".release");
+@@ -583,6 +585,8 @@ namespace GT3PoseKit
+ 
+         void Reload()
+         {
++            // Seated magazines' poses are inactive, which FindObjectsOfType doesn't find.
++            foreach (var e in _injected) if (e.hpi != null) Destroy(e.hpi.gameObject);
+             foreach (var hpi in FindObjectsOfType<HandPoseItem>())
+                 if (hpi != null && (hpi.gameObject.name == InjectedName || hpi.gameObject.name == SupportName)) Destroy(hpi.gameObject);
+             _supportOn.Clear();
+diff --git a/plugin/RetentionPose.cs b/plugin/RetentionPose.cs
+index 649fc6e..cc598ee 100644
+--- a/plugin/RetentionPose.cs
++++ b/plugin/RetentionPose.cs
+@@ -16,16 +16,29 @@ namespace GT3PoseKit
+     // magazine stays at your hand. While on rails the hand blends from Idle (gripping) into the magazine's "Insert"
+     // pose (e.g. palm flat on the base), and the hand is latched to the sliding visual so it rides the bottom of
+     // the magazine into the gun instead of floating where the magazine really is.
++    //
++    // The same Insert pose works with the Smooth Manual Mag Insertion mod (motomo.smmi). It also stops the instant
++    // load, but instead of a visual it slides the held magazine itself along the magwell, following your hand, while
++    // a SmoothMags.MagSlider component is on the magazine. At the snap depth it calls FVRFireArmMagazine.Load, which
++    // takes the magazine out of the hand, and removes the component (as does pulling the magazine back out).
++    // GlovesTan3 draws the posed hand on the magazine, so the hand already rides it in and needs no latch. While the
++    // slider is on the magazine the hand blends into Insert, and when it loads the hand stays on it in the seat hold.
+     public partial class PoseKitPlugin
+     {
+         const float RetainBlendTime = 0.1f;
+         BepInEx.Configuration.ConfigEntry<bool> _latchInsert;
++        BepInEx.Configuration.ConfigEntry<float> _insertBlend;
++        BepInEx.Configuration.ConfigEntry<bool> _insertWhilePalming;
+         static System.Reflection.FieldInfo _sfrRailed;   // NGA.SixFingerReload.acceptedRailedMag (static), when installed
+         static bool _sfrLooked;
++        static System.Type _smmiSlider;                  // SmoothMags.MagSlider (component), when installed
++        static bool _smmiLooked;
+ 
+         void BindInsertConfig()
+         {
+-            _latchInsert = Config.Bind("Magazine", "LatchHandWhenInserting", true, "With the 6FingerReload mod: while a posed magazine is being pushed into the magwell, the hand follows the magazine into the gun (instead of staying where the magazine really is, at your controller).");
++            _latchInsert = Config.Bind("Magazine", "LatchHandWhenInserting", true, "With 6FingerReload: while a posed magazine is being pushed into the magwell, the hand follows the magazine into the gun (instead of staying where the magazine really is, at your controller). With 6FingerReload or Smooth Manual Mag Insertion: once a magazine you pushed in seats, the hand stays on it in the Inserting pose until you let go of the grip or move your hand away. (With Smooth Manual Mag Insertion the hand always follows the magazine in, because that mod moves the magazine itself.)");
++            _insertBlend = Config.Bind("Magazine", "InsertBlendTime", 0.25f, "Seconds the hand takes to change between the holding pose and the Inserting pose as a magazine goes into (or comes back out of) the magwell. 0 = instant.");
++            _insertWhilePalming = Config.Bind("Magazine", "InsertWhilePalming", false, "Use the Inserting pose even while you're palming a second magazine. Off: while palming, the hand keeps its palming (Retention) or holding pose as you push the magazine in, so it doesn't let go of the palmed one.");
+         }
+ 
+         // The magazine 6FingerReload has on rails in a magwell right now, if that mod is installed.
+@@ -84,11 +97,63 @@ namespace GT3PoseKit
+             return GetSlot(h.e.hpi, "Idle" + (left ? "L" : "R"));   // holds the Insert pose while the hold lasts
+         }
+ 
++        // GlovesTan3 finds the pose for a foregrip by searching the whole gun (GetComponentInChildren), and that search
++        // also reaches a loaded magazine. On a gun with no poses of its own, grabbing the foregrip put the hand on the
++        // loaded magazine's poses, and ejecting the magazine took the hand with it. The search skips inactive objects,
++        // so a seated magazine's poses are switched off, except while the seat hold shows the hand on it.
++        // MagPoseShowPatch switches them back on the moment the magazine comes out.
++        void ShowSeatedMagPoses(Injected e, FVRFireArmMagazine mag)
++        {
++            bool show = mag.FireArm == null || SeatHolding(e, true) || SeatHolding(e, false);
++            if (e.hpi.gameObject.activeSelf != show) e.hpi.gameObject.SetActive(show);
++        }
++
++        internal static void ShowMagPoses(FVRFireArmMagazine mag)
++        {
++            if (mag == null) return;
++            var t = HpiParent(mag);
++            for (int i = 0; i < t.childCount; i++)
++            {
++                var c = t.GetChild(i);
++                if (c.name == InjectedName && !c.gameObject.activeSelf && c.GetComponent<HandPoseItem>() != null) c.gameObject.SetActive(true);
++            }
++        }
++
+         static bool IsRailed(FVRFireArmMagazine mag)
+         {
+             return mag != null && mag.FireArm == null && mag.IsNonPhysForLoad && RailedMag() == mag;
+         }
+ 
++        // Smooth Manual Mag Insertion's slider component type, if that mod is installed. Looked up once, quietly
++        // (no "type not found" warning in the log when the mod isn't there).
++        static System.Type SmoothSliderType()
++        {
++            if (!_smmiLooked)
++            {
++                _smmiLooked = true;
++                foreach (var a in System.AppDomain.CurrentDomain.GetAssemblies())
++                {
++                    System.Type t = null;
++                    try { t = a.GetType("SmoothMags.MagSlider", false); } catch { }
++                    if (t != null && typeof(Component).IsAssignableFrom(t)) { _smmiSlider = t; break; }
++                }
++            }
++            return _smmiSlider;
++        }
++
++        // Smooth Manual Mag Insertion is sliding this (not yet loaded) magazine into a magwell right now.
++        static bool IsSmoothSliding(FVRFireArmMagazine mag)
++        {
++            var t = SmoothSliderType();
++            if (t == null || mag == null || mag.FireArm != null) return false;
++            try
++            {
++                var c = mag.GetComponent(t) as Behaviour;
++                return c != null && c.enabled;
++            }
++            catch { return false; }
++        }
++
+         class RetainWatch
+         {
+             public FVRFireArmMagazine mag;
+@@ -96,7 +161,7 @@ namespace GT3PoseKit
+             public float insert;  // Insert pose weight
+             public bool left;
+             public bool latched;                        // hand pose point following the sliding visual
+-            public bool wasRailed;                      // held on rails last frame (to see it seat)
++            public bool wasInserting;                   // held while being pushed in last frame (to see it seat)
+             public Vector3 hpiPos; public Quaternion hpiRot = Quaternion.identity;   // its own local pose
+             public Vector3 vizPos; public Quaternion vizRot = Quaternion.identity;   // the visual's resting local pose
+         }
+@@ -138,25 +203,34 @@ namespace GT3PoseKit
+                 bool preview = held && _vrPanel != null && _vrPanel.activeInHierarchy && _vrTarget == "mag"
+                                && _vrSlot == "Retain" + side && _vrSet != null && SetKey(_vrSet) == SetKey(e.set);
+ 
+-                bool want = held && (preview || HasPalmedPartner(mag))
++                bool palming = HasPalmedPartner(mag);
++                bool want = held && (preview || palming)
+                             && FindPose(MagPoses(e.set.magazine, e.magId), "Retain" + side) != null;
+ 
+                 // Insert: by distance to the magwell (or held fully while the VR editor shows the Insert slot).
+                 bool insertPreview = held && _vrPanel != null && _vrPanel.activeInHierarchy && _vrTarget == "mag"
+                                      && _vrSlot == "Insert" + side && _vrSet != null && SetKey(_vrSet) == SetKey(e.set);
+-                bool railed = IsRailed(mag);
+-                // Just seated from the rails while you were pushing it: keep that hand on it in the Insert pose.
++                bool railed = IsRailed(mag);                       // 6FingerReload: its visual slides in
++                bool sliding = held && IsSmoothSliding(mag);       // Smooth Manual Mag Insertion: the magazine slides in
++                // While palming a second magazine, keep the palming/holding pose (unless InsertWhilePalming): the Insert
++                // pose would let go of the palmed one. H3VR then hands you the palmed one when this one loads, so
++                // there's no seat hold either.
++                bool inserting = (railed || sliding) && (!palming || _insertWhilePalming.Value);
++                // Just seated after you pushed it in: keep that hand on it in the Insert pose.
+                 string pushSide = w.left ? "L" : "R";
+-                if (w.wasRailed && !held && mag.FireArm != null && _latchInsert.Value
++                if (w.wasInserting && !held && mag.FireArm != null && _latchInsert.Value
+                     && FindPose(MagPoses(e.set.magazine, e.magId), "Insert" + pushSide) != null)
+                     _seatHold[w.left] = new SeatHold { e = e, mag = mag, left = w.left };
+-                w.wasRailed = railed && held;
++                w.wasInserting = inserting && held;
+                 bool seatHold = SeatHolding(e, w.left);
++                ShowSeatedMagPoses(e, mag);
+ 
+                 float insertWant = 0f;
+                 if (held && FindPose(MagPoses(e.set.magazine, e.magId), "Insert" + side) != null)
+-                    insertWant = insertPreview || (railed && !preview) ? 1f : 0f;
+-                if (seatHold) { insertWant = 1f; w.insert = 1f; }
++                    insertWant = insertPreview || (inserting && !preview) ? 1f : 0f;
++                // Seated: hold the Insert pose. If it seated before the blend finished, the blend carries on (no snap).
++                if (seatHold) insertWant = 1f;
++                // Only 6FingerReload needs the latch: Smooth Manual Mag Insertion moves the magazine (and so the hand) itself.
+                 UpdateLatch(e, w, mag, railed && held && _latchInsert.Value);
+ 
+                 // Hand changed while blended: put the old side back first.
+@@ -165,8 +239,11 @@ namespace GT3PoseKit
+ 
+                 float before = w.weight, beforeIns = w.insert;
+                 w.weight = preview ? 1f : Mathf.MoveTowards(w.weight, want ? 1f : 0f, Time.deltaTime / RetainBlendTime);
+-                // Follows the distance, smoothed a little so it doesn't jitter.
+-                w.insert = insertPreview ? 1f : Mathf.MoveTowards(w.insert, insertWant, Time.deltaTime / 0.08f);
++                // Blends over InsertBlendTime (eased by the SmoothStep below).
++                float insertBlend = _insertBlend.Value;
++                w.insert = insertPreview ? 1f
++                         : insertBlend <= 0f ? insertWant
++                         : Mathf.MoveTowards(w.insert, insertWant, Time.deltaTime / insertBlend);
+                 // Write while blending, and once more on reaching 0 so the saved poses are restored exactly.
+                 if (w.weight > 0f || before > 0f || w.insert > 0f || beforeIns > 0f)
+                     ApplyRetainBlend(e, w.left, Mathf.SmoothStep(0f, 1f, w.weight), Mathf.SmoothStep(0f, 1f, w.insert));
+@@ -291,4 +368,24 @@ namespace GT3PoseKit
+             mag.PivotLockRot = hr * Quaternion.Euler(pm.Euler);
+         }
+     }
++
++    // A magazine's poses are switched off while it's seated (see ShowSeatedMagPoses). Switch them back on as it
++    // comes out, before a hand that pulls it out with the magazine release is given it in the same moment.
++    [HarmonyLib.HarmonyPatch]
++    static class MagPoseShowPatch
++    {
++        static IEnumerable<System.Reflection.MethodBase> TargetMethods()
++        {
++            foreach (var name in new[] { "Release", "ReleaseFromSecondarySlot", "ReleaseFromAttachableFireArm" })
++            {
++                var m = HarmonyLib.AccessTools.Method(typeof(FVRFireArmMagazine), name);
++                if (m != null) yield return m;
++            }
++        }
++
++        static void Postfix(FVRFireArmMagazine __instance)
++        {
++            PoseKitPlugin.ShowMagPoses(__instance);
++        }
++    }
+ }
+diff --git a/plugin/VrEditor.cs b/plugin/VrEditor.cs
+index 5695efb..0b415ad 100644
+--- a/plugin/VrEditor.cs
++++ b/plugin/VrEditor.cs
+@@ -543,39 +543,43 @@ namespace GT3PoseKit
+             SetTargetArray(_vrTarget, list.ToArray());
+         }
+ 
+-        // The current slot's pose in local form. An empty slot starts from Idle, else from the live hand.
+-        VrRig.Local CurrentLocal(VrRig rig, bool allowCapture)
++        // The pose an edit starts from: the current slot's pose. An empty slot starts from Idle, else from the live hand.
++        PoseData CurrentPose(VrRig rig, bool allowCapture)
+         {
+             var pd = GetSlot(_vrSlot);
+-            if (pd != null && pd.joints != null && pd.joints.Length == rig.n) return rig.ToLocal(pd);
++            if (pd != null && pd.joints != null && pd.joints.Length == rig.n) return pd;
+             if (_vrTarget == "empty")
+             {
+                 // An unposed gesture starts from its built-in default (or GlovesTan3's idle for Idle).
+                 var def = EmptyGesturePose(_vrSlot);
+-                return def != null && def.joints != null && def.joints.Length == rig.n ? rig.ToLocal(def) : null;
++                return def != null && def.joints != null && def.joints.Length == rig.n ? def : null;
+             }
+             var idle = GetSlot("Idle" + (SideLeft ? "L" : "R"));
+-            if (idle != null && idle.joints != null && idle.joints.Length == rig.n) return rig.ToLocal(idle);
++            if (idle != null && idle.joints != null && idle.joints.Length == rig.n) return idle;
+             if (allowCapture)
+             {
+                 var cap = CaptureToTarget();
+-                if (cap != null) return rig.ToLocal(cap);
++                if (cap != null && cap.joints != null && cap.joints.Length == rig.n) return cap;
+             }
+             return null;
+         }
+ 
+         // ------------------------------------------------------------------ edits
+ 
+-        void Edit(Func<VrRig, VrRig.Local, bool> change, string done)
++        // keepUntouched: joints the edit doesn't move stay exactly as stored (see VrRig.FromLocalKeeping). Off for edits
++        // that rebuild every finger from the neutral hand (presets, reset).
++        void Edit(Func<VrRig, VrRig.Local, bool> change, string done, bool keepUntouched = true)
+         {
+             if (!VrReady()) return;
+             var rig = Rig(SideLeft);
+             if (rig == null) { _vrMsg = "Spawn the GlovesTan3 gloves first"; return; }
+-            var L = CurrentLocal(rig, true);
++            var start = CurrentPose(rig, true);
++            var L = start != null ? rig.ToLocal(start) : null;
+             if (L == null) { _vrMsg = "Empty slot: grab the " + VrTargetLabel().ToLowerInvariant() + " with your " + (SideLeft ? "left" : "right") + " hand and press Capture hands"; return; }
+             PushUndo();
++            var rootP = L.rootP; var rootQ = L.rootQ;
+             if (!change(rig, L)) { _vrUndo.RemoveAt(_vrUndo.Count - 1); return; }
+-            PutSlot(rig.FromLocal(_vrSlot, L));
++            PutSlot(keepUntouched ? rig.FromLocalKeeping(_vrSlot, start, rootP, rootQ, L) : rig.FromLocal(_vrSlot, L));
+             VrApply();
+             _vrMsg = done;
+         }
+@@ -621,7 +625,7 @@ namespace GT3PoseKit
+ 
+         void VrPreset(string name)
+         {
+-            Edit((rig, L) => { ApplyPreset(rig, L, name); return true; }, name + " preset");
++            Edit((rig, L) => { ApplyPreset(rig, L, name); return true; }, name + " preset", false);
+         }
+ 
+         // Sets every finger to a preset (relative to the neutral hand); the hand's position is kept.
+@@ -712,7 +716,7 @@ namespace GT3PoseKit
+ 
+         void VrReset()
+         {
+-            Edit((rig, L) => { L.q = (Quaternion[])rig.restQ.Clone(); return true; }, "Fingers reset to the neutral hand");
++            Edit((rig, L) => { L.q = (Quaternion[])rig.restQ.Clone(); return true; }, "Fingers reset to the neutral hand", false);
+         }
+ 
+         void VrCopyIdle()
+diff --git a/plugin/VrPoseMath.cs b/plugin/VrPoseMath.cs
+index 30356d9..c0fed1b 100644
+--- a/plugin/VrPoseMath.cs
++++ b/plugin/VrPoseMath.cs
+@@ -191,6 +191,38 @@ namespace GT3PoseKit
+             return pd;
+         }
+ 
++        // FromLocal for an edit of a stored pose: keeps the stored pose's own bone offsets instead of this rig's.
++        //
++        // FromLocal rebuilds every joint position from the rig's bone offsets, with the hand root worked out from the
++        // first root joint. A pose made elsewhere (Copy Idle, Capture, a built-in default, the browser editor) doesn't
++        // match that exactly, so after any edit every joint was rebuilt and joints the edit never touched moved: most
++        // visibly the thumb, the root joint furthest from the first one. Here each joint keeps its stored offset from
++        // its parent, so joints the edit didn't touch stay exactly where they were, and a turned knuckle carries the
++        // joints past it around with it.
++        //
++        // stored: the pose the edit started from. rootPBefore/rootQBefore: the hand root ToLocal(stored) gave, before
++        // the edit changed it. after: the local form after the edit.
++        public PoseData FromLocalKeeping(string slot, PoseData stored, Vector3 rootPBefore, Quaternion rootQBefore, Local after)
++        {
++            if (stored == null || stored.joints == null || stored.joints.Length != n) return FromLocal(slot, after);
++            var wp = new Vector3[n];
++            var wq = new Quaternion[n];
++            foreach (var i in order)
++            {
++                int p = parent[i];
++                var oldPP = p >= 0 ? stored.joints[p].Pos : rootPBefore;
++                var oldPQ = p >= 0 ? stored.joints[p].Rot : rootQBefore;
++                var offset = Quaternion.Inverse(oldPQ) * (stored.joints[i].Pos - oldPP);
++                var pp = p >= 0 ? wp[p] : after.rootP;
++                var pq = p >= 0 ? wq[p] : after.rootQ;
++                wp[i] = pp + pq * offset;
++                wq[i] = pq * after.q[i];
++            }
++            var pd = new PoseData { slot = slot, joints = new Xf[n] };
++            for (int i = 0; i < n; i++) pd.joints[i] = Xf.From(wp[i], wq[i]);
++            return pd;
++        }
++
+         public Local Rest(Vector3 rootP, Quaternion rootQ)
+         {
+             return new Local { rootP = rootP, rootQ = rootQ, q = (Quaternion[])restQ.Clone() };
