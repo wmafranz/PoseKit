@@ -191,6 +191,38 @@ namespace GT3PoseKit
             return pd;
         }
 
+        // FromLocal for an edit of a stored pose: keeps the stored pose's own bone offsets instead of this rig's.
+        //
+        // FromLocal rebuilds every joint position from the rig's bone offsets, with the hand root worked out from the
+        // first root joint. A pose made elsewhere (Copy Idle, Capture, a built-in default, the browser editor) doesn't
+        // match that exactly, so after any edit every joint was rebuilt and joints the edit never touched moved: most
+        // visibly the thumb, the root joint furthest from the first one. Here each joint keeps its stored offset from
+        // its parent, so joints the edit didn't touch stay exactly where they were, and a turned knuckle carries the
+        // joints past it around with it.
+        //
+        // stored: the pose the edit started from. rootPBefore/rootQBefore: the hand root ToLocal(stored) gave, before
+        // the edit changed it. after: the local form after the edit.
+        public PoseData FromLocalKeeping(string slot, PoseData stored, Vector3 rootPBefore, Quaternion rootQBefore, Local after)
+        {
+            if (stored == null || stored.joints == null || stored.joints.Length != n) return FromLocal(slot, after);
+            var wp = new Vector3[n];
+            var wq = new Quaternion[n];
+            foreach (var i in order)
+            {
+                int p = parent[i];
+                var oldPP = p >= 0 ? stored.joints[p].Pos : rootPBefore;
+                var oldPQ = p >= 0 ? stored.joints[p].Rot : rootQBefore;
+                var offset = Quaternion.Inverse(oldPQ) * (stored.joints[i].Pos - oldPP);
+                var pp = p >= 0 ? wp[p] : after.rootP;
+                var pq = p >= 0 ? wq[p] : after.rootQ;
+                wp[i] = pp + pq * offset;
+                wq[i] = pq * after.q[i];
+            }
+            var pd = new PoseData { slot = slot, joints = new Xf[n] };
+            for (int i = 0; i < n; i++) pd.joints[i] = Xf.From(wp[i], wq[i]);
+            return pd;
+        }
+
         public Local Rest(Vector3 rootP, Quaternion rootQ)
         {
             return new Local { rootP = rootP, rootQ = rootQ, q = (Quaternion[])restQ.Clone() };

@@ -543,39 +543,43 @@ namespace GT3PoseKit
             SetTargetArray(_vrTarget, list.ToArray());
         }
 
-        // The current slot's pose in local form. An empty slot starts from Idle, else from the live hand.
-        VrRig.Local CurrentLocal(VrRig rig, bool allowCapture)
+        // The pose an edit starts from: the current slot's pose. An empty slot starts from Idle, else from the live hand.
+        PoseData CurrentPose(VrRig rig, bool allowCapture)
         {
             var pd = GetSlot(_vrSlot);
-            if (pd != null && pd.joints != null && pd.joints.Length == rig.n) return rig.ToLocal(pd);
+            if (pd != null && pd.joints != null && pd.joints.Length == rig.n) return pd;
             if (_vrTarget == "empty")
             {
                 // An unposed gesture starts from its built-in default (or GlovesTan3's idle for Idle).
                 var def = EmptyGesturePose(_vrSlot);
-                return def != null && def.joints != null && def.joints.Length == rig.n ? rig.ToLocal(def) : null;
+                return def != null && def.joints != null && def.joints.Length == rig.n ? def : null;
             }
             var idle = GetSlot("Idle" + (SideLeft ? "L" : "R"));
-            if (idle != null && idle.joints != null && idle.joints.Length == rig.n) return rig.ToLocal(idle);
+            if (idle != null && idle.joints != null && idle.joints.Length == rig.n) return idle;
             if (allowCapture)
             {
                 var cap = CaptureToTarget();
-                if (cap != null) return rig.ToLocal(cap);
+                if (cap != null && cap.joints != null && cap.joints.Length == rig.n) return cap;
             }
             return null;
         }
 
         // ------------------------------------------------------------------ edits
 
-        void Edit(Func<VrRig, VrRig.Local, bool> change, string done)
+        // keepUntouched: joints the edit doesn't move stay exactly as stored (see VrRig.FromLocalKeeping). Off for edits
+        // that rebuild every finger from the neutral hand (presets, reset).
+        void Edit(Func<VrRig, VrRig.Local, bool> change, string done, bool keepUntouched = true)
         {
             if (!VrReady()) return;
             var rig = Rig(SideLeft);
             if (rig == null) { _vrMsg = "Spawn the GlovesTan3 gloves first"; return; }
-            var L = CurrentLocal(rig, true);
+            var start = CurrentPose(rig, true);
+            var L = start != null ? rig.ToLocal(start) : null;
             if (L == null) { _vrMsg = "Empty slot: grab the " + VrTargetLabel().ToLowerInvariant() + " with your " + (SideLeft ? "left" : "right") + " hand and press Capture hands"; return; }
             PushUndo();
+            var rootP = L.rootP; var rootQ = L.rootQ;
             if (!change(rig, L)) { _vrUndo.RemoveAt(_vrUndo.Count - 1); return; }
-            PutSlot(rig.FromLocal(_vrSlot, L));
+            PutSlot(keepUntouched ? rig.FromLocalKeeping(_vrSlot, start, rootP, rootQ, L) : rig.FromLocal(_vrSlot, L));
             VrApply();
             _vrMsg = done;
         }
@@ -621,7 +625,7 @@ namespace GT3PoseKit
 
         void VrPreset(string name)
         {
-            Edit((rig, L) => { ApplyPreset(rig, L, name); return true; }, name + " preset");
+            Edit((rig, L) => { ApplyPreset(rig, L, name); return true; }, name + " preset", false);
         }
 
         // Sets every finger to a preset (relative to the neutral hand); the hand's position is kept.
@@ -712,7 +716,7 @@ namespace GT3PoseKit
 
         void VrReset()
         {
-            Edit((rig, L) => { L.q = (Quaternion[])rig.restQ.Clone(); return true; }, "Fingers reset to the neutral hand");
+            Edit((rig, L) => { L.q = (Quaternion[])rig.restQ.Clone(); return true; }, "Fingers reset to the neutral hand", false);
         }
 
         void VrCopyIdle()

@@ -96,6 +96,8 @@ namespace GT3PoseKit
                 new HarmonyLib.Harmony(Guid + ".spawnguard").PatchAll(typeof(SpawnGuardPatch));
             }
             catch (Exception e) { Logger.LogWarning("Glove spawn guard unavailable (Harmony patch failed): " + e.Message); }
+            try { new HarmonyLib.Harmony(Guid + ".magposeshow").PatchAll(typeof(MagPoseShowPatch)); }
+            catch (Exception e) { Logger.LogWarning("Pulling a magazine out by its release may show no pose (Harmony patch failed): " + e.Message); }
             try
             {
                 var rh = new HarmonyLib.Harmony(Guid + ".release");
@@ -583,6 +585,8 @@ namespace GT3PoseKit
 
         void Reload()
         {
+            // Seated magazines' poses are inactive, which FindObjectsOfType doesn't find.
+            foreach (var e in _injected) if (e.hpi != null) Destroy(e.hpi.gameObject);
             foreach (var hpi in FindObjectsOfType<HandPoseItem>())
                 if (hpi != null && (hpi.gameObject.name == InjectedName || hpi.gameObject.name == SupportName)) Destroy(hpi.gameObject);
             _supportOn.Clear();
